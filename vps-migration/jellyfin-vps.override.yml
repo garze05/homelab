@@ -1,0 +1,7 @@
+# Preserve IPv4/IPv6 LAN discovery; restrict the HTTP backend to the LAN IPv4.
+# The current base Compose omits both ports although the running container has them.
+services:
+  jellyfin:
+    ports:
+      - "192.168.1.55:8096:8096"
+      - "7359:7359/udp"

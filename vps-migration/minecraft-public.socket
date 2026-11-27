@@ -1,0 +1,12 @@
+[Unit]
+Description=Public Minecraft Java TCP ingress
+Wants=network-online.target
+After=network-online.target
+
+[Socket]
+ListenStream=204.152.222.15:25565
+FreeBind=yes
+NoDelay=yes
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,44 @@
+name: homelab-public-ingress
+
+services:
+  nginx-proxy-manager:
+    # Same NPM 2.15.1 image as docker01, but fresh independent state.
+    image: jc21/nginx-proxy-manager@sha256:52b2c59994f3d36acfcf70a1626f29734df0ed8c71bacc0269f78b6f939858bb
+    container_name: homelab-public-nginx
+    restart: unless-stopped
+    ports:
+      - "204.152.222.15:80:80"
+      - "204.152.222.15:443:443"
+      - "100.105.51.119:81:81"
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
+    volumes:
+      - type: bind
+        source: /srv/docker/public-nginx/data
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/docker/public-nginx/letsencrypt
+        target: /etc/letsencrypt
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/docker/public-nginx/logrotate.conf
+        # NPM chmods its vendor logrotate file at startup: do not mount over it.
+        target: /etc/homelab-public-logrotate.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - public-ingress
+
+networks:
+  public-ingress:
+    driver: bridge

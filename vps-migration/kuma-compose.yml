@@ -1,0 +1,37 @@
+name: homelab-monitoring
+
+services:
+  uptime-kuma:
+    # Immutable image migrated from docker01: Uptime Kuma 2.5.3.
+    image: louislam/uptime-kuma@sha256:3e24e96c89efff0e3a4b0698cbdd36c15ad3022371db57166e5588853002ee5c
+    container_name: homelab-uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "100.105.51.119:3001:3001"
+    volumes:
+      - type: bind
+        source: /srv/docker/uptime-kuma/data
+        target: /app/data
+        bind:
+          create_host_path: false
+    # Internet/Telegram must remain resolvable when the homelab is unavailable.
+    # The AdGuard DNS monitor explicitly queries 192.168.1.55 instead.
+    dns:
+      - 1.1.1.1
+      - 9.9.9.9
+    extra_hosts:
+      - "npm.lab.gabrielro.com:192.168.1.55"
+      - "portainer.lab.gabrielro.com:192.168.1.55"
+      - "home.lab.gabrielro.com:192.168.1.55"
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - proxy-net
+
+networks:
+  proxy-net:
+    name: proxy-net
+    external: true

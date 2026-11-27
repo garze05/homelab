@@ -1,0 +1,18 @@
+[Unit]
+Description=Public NGINX ingress (private admin through Tailscale)
+Requires=docker.service tailscaled.service
+After=docker.service tailscaled.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/docker compose -f /srv/docker/public-nginx/compose.yml up -d --pull never --no-build --wait --wait-timeout 120
+ExecStop=/usr/bin/docker compose -f /srv/docker/public-nginx/compose.yml stop --timeout 30
+TimeoutStartSec=180
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

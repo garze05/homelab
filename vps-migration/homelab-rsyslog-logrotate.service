@@ -1,0 +1,7 @@
+[Unit]
+Description=Rotate VPS syslog files with size thresholds
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/logrotate --wait-for-state-lock /etc/logrotate.d/rsyslog
+TimeoutStartSec=120

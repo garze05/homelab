@@ -1,0 +1,7 @@
+[Unit]
+Description=Rotate public NGINX file logs
+After=docker.service homelab-public-nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec homelab-public-nginx /usr/sbin/logrotate /etc/homelab-public-logrotate.conf
