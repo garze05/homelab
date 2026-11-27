@@ -1,0 +1,6 @@
+# minecraft01 only. Keep the loopback panel binding from compose.yml.
+services:
+  crafty:
+    ports:
+      - "192.168.1.105:8443:8443/tcp"
+      - "192.168.1.105:25565:25565/tcp"

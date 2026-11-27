@@ -1,0 +1,19 @@
+[Unit]
+Description=Recover Crafty LAN bindings after DHCP
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+PartOf=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/usr/bin/python3 -c 'import json,subprocess,sys; data=json.loads(subprocess.check_output(["/usr/bin/ip","-j","-4","addr","show","dev","ens18"])); sys.exit(0 if any(a.get("local")=="192.168.1.105" for i in data for a in i.get("addr_info",[])) else 1)'
+ExecStart=/usr/bin/docker compose -f /opt/homelab/docker/crafty/compose.yml -f /opt/homelab/docker/crafty/compose.lan.yml up -d --force-recreate --no-deps --no-build --pull never crafty
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=240
+
+[Install]
+WantedBy=multi-user.target
