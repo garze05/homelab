@@ -1,0 +1,181 @@
+name: phase
+
+x-backend: &backend
+  image: phasehq/backend:v2.79.0
+  restart: unless-stopped
+  mem_limit: 512m
+  environment:
+    HOST: secrets.lab.gabrielro.com
+    HTTP_PROTOCOL: https://
+    ENABLE_PASSWORD_AUTH: "true"
+    SSO_PROVIDERS: ""
+    OAUTH_REDIRECT_URI: https://secrets.lab.gabrielro.com
+    ALLOWED_HOSTS: secrets.lab.gabrielro.com,backend,127.0.0.1
+    ALLOWED_ORIGINS: https://secrets.lab.gabrielro.com
+    SESSION_COOKIE_DOMAIN: secrets.lab.gabrielro.com
+    DATABASE_HOST: postgres
+    DATABASE_PORT: "5432"
+    DATABASE_NAME: phase
+    DATABASE_USER: phase
+    DATABASE_PASSWORD_FILE: /run/secrets/database_password
+    SECRET_KEY_FILE: /run/secrets/secret_key
+    SERVER_SECRET_FILE: /run/secrets/server_secret
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_PASSWORD_FILE: /run/secrets/redis_password
+    GUNICORN_WORKERS: "1"
+    LOG_STREAM_WORKERS: "1"
+    EXTERNAL_MIGRATION: "true"
+  secrets:
+    - database_password
+    - secret_key
+    - server_secret
+    - redis_password
+  networks:
+    - phase-net
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  gateway:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    mem_limit: 64m
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    networks:
+      phase-net:
+      proxy-net:
+        aliases:
+          - phase-gateway
+    logging: *logging
+
+  frontend:
+    image: phasehq/frontend:v2.79.0
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      HOST: secrets.lab.gabrielro.com
+      HTTP_PROTOCOL: https://
+      ENABLE_PASSWORD_AUTH: "true"
+      SSO_PROVIDERS: ""
+      NEXTAUTH_URL: https://secrets.lab.gabrielro.com
+      BACKEND_API_BASE: http://backend:8000
+      NEXT_PUBLIC_BACKEND_API_BASE: https://secrets.lab.gabrielro.com/service
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - phase-net
+    logging: *logging
+
+  migrations:
+    <<: *backend
+    restart: "no"
+    command: python manage.py migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  worker:
+    <<: *backend
+    mem_limit: 384m
+    command: python manage.py rqworker default
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: phase
+      POSTGRES_USER: phase
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40"]
+    secrets:
+      - database_password
+    volumes:
+      - /srv/docker/phase/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phase -d phase"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - phase-net
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    command: ["redis-server", "/run/secrets/redis_config"]
+    secrets:
+      - redis_config
+      - redis_password
+    volumes:
+      - /srv/docker/phase/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - phase-net
+    logging: *logging
+
+secrets:
+  database_password:
+    file: /srv/docker/phase/secrets/database_password
+  secret_key:
+    file: /srv/docker/phase/secrets/secret_key
+  server_secret:
+    file: /srv/docker/phase/secrets/server_secret
+  redis_password:
+    file: /srv/docker/phase/secrets/redis_password
+  redis_config:
+    file: /srv/docker/phase/secrets/redis_config
+
+networks:
+  phase-net:
+  proxy-net:
+    external: true
