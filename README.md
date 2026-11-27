@@ -30,16 +30,18 @@ dependencies between infrastructure components.
 
 ### Infrastructure
 
-- Dell OptiPlex 7060 with 8gb DDR4 Ram, 256 GB SATA SSD
+- Dell OptiPlex 7060, i7-8700, approximately 23.3 GiB usable RAM and 256 GB SATA SSD
 - Proxmox VE as main OS (`pve01`).
 - Debian 13 VM to run Docker Engine + Docker Compose (`docker01`)
 - Tailscale remote access
 - AdGuard Home private DNS
 - Nginx Proxy Manager reverse proxy
 - Let's Encrypt wildcard certificates
-- Uptime Kuma monitoring
+- Uptime Kuma monitoring on the VPS (private access through Tailscale)
 - Portainer
 - Homepage
+- Phase, Jellyfin and SnapOtter on docker01
+- Crafty and Paper on minecraft01; public ingress through the VPS
 
 ## Current Architecture
 
@@ -52,22 +54,33 @@ ISP Router
    |
    +-- pve01
    |     192.168.1.53
-   |     Proxmox VE
+   |     Proxmox VE + Tailscale subnet router
    |
    +-- docker01
          192.168.1.55
          Debian 13
          |
-         +-- Tailscale (native)
-         |
          +-- Docker
               |
               +-- Nginx Proxy Manager
               +-- AdGuard Home
-              +-- Uptime Kuma
               +-- Portainer
-              +-- Homepage
+               +-- Homepage
+               +-- Phase, Jellyfin, SnapOtter
 ```
+
+`docker01` has 4 vCPU and 10 GiB RAM. `minecraft01` is a separate 6 GiB VM;
+check its current state before budgeting capacity. See
+[current architecture](docs/architecture/actual-mermaid.md) for details and
+distinguish dated observations from the live state.
+
+Uptime Kuma runs separately on `rn-gw01` and is reached at
+`http://100.105.51.119:3001` over Tailscale. It is not deployed on `docker01` or
+listed in Homepage. See [`vps-migration/README.md`](vps-migration/README.md).
+
+Public web ingress also runs on the VPS for Jellyfin and SnapOtter. To publish
+another web service or a TCP/UDP service such as Minecraft from any backend host,
+see [Publicar un servicio mediante el VPS](docs/runbooks/publicar-servicio-vps.md).
 
 ## Private Domain
 
@@ -81,7 +94,6 @@ Examples:
 
 ```text
 pve01.lab.gabrielro.com
-status.lab.gabrielro.com
 npm.lab.gabrielro.com
 portainer.lab.gabrielro.com
 home.lab.gabrielro.com
@@ -106,7 +118,7 @@ lab.gabrielro.com
 
 Remote access is provided through Tailscale.
 
-`docker01` currently acts as a subnet router for:
+`pve01` currently acts as a subnet router for:
 
 ```text
 192.168.1.0/24
@@ -135,7 +147,7 @@ public Internet.
 - [x] Create Debian Docker host
 - [x] Migrate Nginx Proxy Manager
 - [x] Migrate AdGuard Home
-- [x] Migrate Uptime Kuma
+- [x] Migrate Uptime Kuma to the VPS
 - [x] Deploy Portainer
 - [x] Deploy Homepage
 - [x] Configure private .lab DNS
@@ -146,7 +158,7 @@ public Internet.
 - [ ] Create validated Proxmox backup
 - [ ] Deploy MikroTik router
 - [ ] Implement VLAN segmentation
-- [ ] Upgrade Proxmox host memory
+- [x] Upgrade Proxmox host memory
 - [ ] Design NAS/storage architecture
 - [ ] Implement automated backups
 - [ ] Introduce Ansible

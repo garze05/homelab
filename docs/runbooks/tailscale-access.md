@@ -6,7 +6,7 @@ Verify or restore remote access to the homelab.
 
 ## Verify Tailscale
 
-On `docker01`:
+On `pve01`:
 
 ```bash
 tailscale status
@@ -27,7 +27,9 @@ net.ipv4.ip_forward = 1
 
 ## Current Subnet Route
 
-`docker01` should advertise `192.168.1.0/24`:
+`pve01` advertises `192.168.1.0/24`. Before changing advertised routes, inspect
+the existing set: the command below replaces it and may affect connectivity.
+Only run it when that is the complete intended route set:
 
 ```bash
 sudo tailscale set --advertise-routes=192.168.1.0/24 --accept-dns=false

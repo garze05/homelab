@@ -8,7 +8,7 @@ The homelab is a platform for learning and operating virtualization, Linux admin
 
 ### pve01
 
-`pve01` is a Dell OptiPlex 7060 with 8 GB DDR4 RAM and a 256 GB SATA SSD. It runs Proxmox VE and has the current management IP `192.168.1.53`.
+`pve01` is a Dell OptiPlex 7060 with approximately 23.3 GiB usable RAM and a 256 GB SATA SSD. It runs Proxmox VE and has the current management IP `192.168.1.53`.
 
 The Proxmox host should remain minimal. General application workloads are run outside the hypervisor.
 
@@ -18,11 +18,12 @@ The Proxmox host should remain minimal. General application workloads are run ou
 
 `docker01` is a Debian 13 virtual machine with the current IP `192.168.1.55`. It is the primary Docker application host and currently has:
 
-- 2 vCPUs
-- 4 GB RAM
+- 4 vCPUs
+- 10 GiB RAM
 - 64 GB disk
 
-Tailscale runs directly on Debian so remote administration remains available if Docker fails.
+Tailscale subnet routing runs on `pve01`, not docker01. Direct LAN SSH to
+docker01 remains available independently of Docker.
 
 ## Application Layer
 
@@ -30,9 +31,12 @@ Docker applications currently include:
 
 - Nginx Proxy Manager
 - AdGuard Home
-- Uptime Kuma
 - Portainer
 - Homepage
+- Phase, Jellyfin and SnapOtter
+
+Uptime Kuma runs independently on VPS `rn-gw01`, not on `docker01`.
+Its private panel is `http://100.105.51.119:3001` through Tailscale.
 
 ## Configuration and State
 
@@ -41,8 +45,8 @@ Docker Compose definitions are versioned in this repository and are deployed und
 For example:
 
 ```text
-/opt/homelab/docker/uptime-kuma/compose.yml
-/srv/docker/uptime-kuma/data/
+/opt/homelab/docker/homepage/compose.yml
+/srv/docker/homepage/config/
 ```
 
 This separation keeps definitions reproducible and lets application data be backed up independently.
@@ -61,7 +65,7 @@ Nginx Proxy Manager failure
 Docker failure
   ├─ Docker applications are unavailable
   ├─ Debian remains accessible
-  ├─ Native Tailscale remains available
+  ├─ Tailscale on pve01 can remain available
   └─ Proxmox remains available
 
 AdGuard Home failure

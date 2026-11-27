@@ -35,7 +35,7 @@ docker compose ps
 1. Confirm the container is running and ports 80, 81, and 443 are bound.
 2. Open `https://npm.lab.gabrielro.com`.
 3. Confirm proxy hosts can reach their Docker service names through `proxy-net`.
-4. Confirm an internal application URL, for example `https://status.lab.gabrielro.com`, serves a valid certificate.
+4. Confirm an internal application URL, for example `https://home.lab.gabrielro.com`, serves a valid certificate.
 
 ## Failure Notes
 

@@ -17,11 +17,15 @@ AdGuard Home is intentionally not the mandatory DNS resolver for all of `docker0
 
 ## Uptime Kuma
 
-- Role: service availability monitoring.
-- Persistent state: `/srv/docker/uptime-kuma/`.
-- Hostname: `status.lab.gabrielro.com`.
+- Role: service availability monitoring and Telegram notifications, outside the homelab.
+- Host: VPS `rn-gw01`, not `docker01`.
+- Persistent state on the VPS: `/srv/docker/uptime-kuma/`.
+- Private URL: `http://100.105.51.119:3001` (Tailscale required).
 
-Uptime Kuma uses AdGuard Home as its DNS resolver when it needs to resolve private service names. Infrastructure monitors can use direct IP addresses to reduce monitoring dependencies, such as AdGuard's web UI and Proxmox.
+Kuma uses independent public DNS for Internet/Telegram, explicit private host entries
+for existing web monitors, and queries AdGuard directly for the DNS monitor.
+The old docker01 container, deployed Compose and Homepage card were removed.
+Its original data were retained but must not be restored as an active docker01 stack.
 
 ## Portainer
 
@@ -39,4 +43,5 @@ Socket access grants significant control over the Docker daemon, so Portainer mu
 
 ## Tailscale
 
-Tailscale runs directly on Debian, not in Docker. This preserves remote access when Docker fails, supports subnet routing, and avoids coupling administration to the Docker daemon.
+Tailscale runs on `pve01` and provides subnet routing independently of Docker
+on docker01. The docker01 Tailscale service was observed inactive.

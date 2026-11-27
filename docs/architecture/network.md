@@ -12,11 +12,10 @@ The current temporary network uses the ISP router and subnet `192.168.1.0/24`.
 
 ## Docker Network
 
-The shared reverse-proxy Docker network is `proxy-net`, currently using `172.18.0.0/16`. Homepage, Portainer, and Uptime Kuma connect to it so Nginx Proxy Manager can use Docker DNS names rather than host IP addresses.
+The shared reverse-proxy Docker network is `proxy-net`, currently using `172.18.0.0/16`. Homepage and Portainer connect to it so Nginx Proxy Manager can use Docker DNS names rather than host IP addresses. Uptime Kuma has moved to the VPS and is no longer an upstream on this local network.
 
 ```text
 Nginx Proxy Manager
-  ├─ http://uptime-kuma:3001
   ├─ https://portainer:9443
   └─ http://homepage:3000
 ```
@@ -36,7 +35,7 @@ Specific rewrites take precedence over the application wildcard. Public DNS is m
 
 ## Tailscale
 
-Tailscale runs natively on `docker01`, which currently advertises the subnet route `192.168.1.0/24`. Remote Tailscale clients can therefore reach devices such as Proxmox at `192.168.1.53:8006`.
+Tailscale runs natively on `pve01`, which advertises the subnet route `192.168.1.0/24`. Remote Tailscale clients can therefore reach devices such as Proxmox at `192.168.1.53:8006`.
 
 Split DNS sends requests for `lab.gabrielro.com` to AdGuard Home.
 

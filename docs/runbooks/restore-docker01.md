@@ -45,7 +45,6 @@ Restore application data under `/srv/docker/`. Expected directories include:
 ```text
 /srv/docker/adguardhome
 /srv/docker/nginx-proxy-manager
-/srv/docker/uptime-kuma
 /srv/docker/portainer
 /srv/docker/homepage
 ```
@@ -64,9 +63,11 @@ Recommended order:
 
 1. AdGuard Home
 2. Nginx Proxy Manager
-3. Uptime Kuma
-4. Portainer
-5. Homepage
+3. Portainer
+4. Homepage
+
+Do not recreate Uptime Kuma here: it runs on VPS `rn-gw01`. Any original Kuma
+data left on docker01 are a recovery copy, not an active stack.
 
 For each service:
 
@@ -78,13 +79,13 @@ docker compose up -d
 ## Validate
 
 ```bash
-dig @127.0.0.1 status.lab.gabrielro.com
-dig @192.168.1.55 status.lab.gabrielro.com
+dig @127.0.0.1 home.lab.gabrielro.com
+dig @192.168.1.55 home.lab.gabrielro.com
 docker ps
 tailscale status
 ```
 
-Also verify `https://npm.lab.gabrielro.com` and `https://status.lab.gabrielro.com`. Required containers should report `Up`.
+Also verify `https://npm.lab.gabrielro.com` and `https://home.lab.gabrielro.com`. Required containers should report `Up`.
 
 Restore Tailscale's advertised route if necessary.
 

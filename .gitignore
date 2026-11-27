@@ -1,4 +1,6 @@
 .DS_STORE
+.DS_Store
+.playwright-mcp/
 .env
 *.key
 *.pem
