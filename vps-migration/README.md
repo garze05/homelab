@@ -300,18 +300,25 @@ Auditoría actualizada:
 - Ambos contenedores terminaron saludables. Health endpoints y accesos privados
   `cine.lab` / `tools.lab` respondieron HTTP 200. NGINX privado sigue funcionando.
 
-**Importante:** futuras operaciones de Compose deben incluir el override para
-no perder las publicaciones:
+**Operación habitual:** `compose.override.yml` apunta a `compose.vps.yml` en
+ambas carpetas. Compose lo carga automáticamente si se ejecuta desde la carpeta
+del servicio sin `-f` y sin una variable `COMPOSE_FILE` que altere la selección.
+Para aplicar cambios solo al backend, sin descargar ni reconstruir imágenes o
+reiniciar dependencias:
 
 ```bash
-docker compose -p snapotter \
-  -f /opt/homelab/docker/snapotter/compose.yml \
-  -f /opt/homelab/docker/snapotter/compose.vps.yml up -d
+cd /opt/homelab/docker/snapotter
+docker compose -p snapotter up -d --no-deps --no-build \
+  --pull never --wait --wait-timeout 120 SnapOtter
 
-docker compose -p jellyfin \
-  -f /opt/homelab/docker/jellyfin/compose.yaml \
-  -f /opt/homelab/docker/jellyfin/compose.vps.yml up -d
+cd /opt/homelab/docker/jellyfin
+docker compose -p jellyfin up -d --no-deps --no-build \
+  --pull never --wait --wait-timeout 120 jellyfin
 ```
+
+Para actualizar imágenes se necesita un procedimiento separado. Los comandos con
+`-f` deben incluir explícitamente base y `compose.vps.yml`; el helper de systemd
+conserva esa selección y espera a la IP antes de iniciar cada backend.
 
 Estos backends son accesibles en la LAN, no únicamente desde el VPS. La política
 Tailscale limita qué clientes remotos pueden alcanzarlos. No abrir puertos WAN
