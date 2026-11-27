@@ -73,9 +73,9 @@ services:
       redis:
         condition: service_healthy
     # --- Security hardening ---
-    mem_limit: 2g
-    memswap_limit: 2g
-    cpus: 1.5
+    mem_limit: 6g
+    memswap_limit: 7g
+    cpus: 2.5
     pids_limit: 512
     cap_drop:
       - ALL
