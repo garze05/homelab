@@ -1,0 +1,27 @@
+name: changedetection
+services:
+  changedetection:
+    image: ghcr.io/dgtlmoon/changedetection.io:0.70.4
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    volumes:
+      - changedetection-data:/datastore
+    environment:
+      BASE_URL: https://changes.lab.gabrielro.com
+      FETCH_WORKERS: "2"
+      ALLOW_FILE_URI: "False"
+    networks:
+      proxy-net:
+        aliases: [changedetection]
+
+volumes:
+  changedetection-data:
+networks:
+  proxy-net:
+    external: true
